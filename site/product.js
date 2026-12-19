@@ -578,9 +578,11 @@ function sendMotion(el){
 }
 let paused=reduced.matches;
 const syncLibrary=demo?loopLibrary():()=>{};
+const syncPosters=posterGallery();
 function setMotion(value){
   paused=value;
   syncLibrary();
+  syncPosters();
   scenery?.sync();
   document.documentElement.classList.toggle('paused',paused);
   $('#motion').innerHTML=paused?playIcon:pauseIcon;
@@ -768,6 +770,71 @@ function setArrows(el){
   });
 }
 
+function posterGallery(){
+  const wall=$('#posters'),view=$('#poster-view');
+  const drawings=new Map(),visible=new Set();
+  let frame,previous,elapsed=0,selected=null;
+  function tick(now){
+    if(previous!=null)elapsed=(elapsed+now-previous)%6000;
+    previous=now;
+    if(selected)drawings.get(selected)(elapsed/1000);
+    else for(const panel of visible)drawings.get(panel)(elapsed/1000);
+    frame=requestAnimationFrame(tick);
+  }
+  function sync(){
+    const run=(selected||visible.size)&&!paused&&!document.hidden;
+    if(run&&frame==null)frame=requestAnimationFrame(tick);
+    if(!run){
+      cancelAnimationFrame(frame);
+      previous=frame=null;
+    }
+  }
+  function mount(){
+    const observer=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries){
+        if(isIntersecting)visible.add(target);
+        else visible.delete(target);
+      }
+      sync();
+    });
+    // Offset each loop so the characters move independently across the wall.
+    [...wall.children].forEach((panel,i)=>{
+      const draw=ChristmasPosters.mount(panel);
+      const render=t=>draw((t+i*.71)%6);
+      drawings.set(panel,render);
+      if(paused)draw(4.08);
+      else render(0);
+      observer.observe(panel);
+      panel.setAttribute('aria-haspopup','dialog');
+      panel.onclick=()=>{
+        selected=panel;
+        view.append(panel.firstElementChild);
+        view.showModal();
+        sync();
+      };
+    });
+    view.onclick=()=>view.close();
+    view.onclose=()=>{
+      selected.append(view.querySelector('svg'));
+      selected=null;
+      sync();
+    };
+  }
+  // Keep the vector artwork out of the initial page load.
+  const loader=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return;
+    loader.disconnect();
+    const script=document.createElement('script');
+    script.src='poster-art.js';
+    script.onload=mount;
+    script.onerror=()=>{wall.textContent='Posters could not load.'};
+    document.head.append(script);
+  },{rootMargin:'600px 0px'});
+  loader.observe(wall);
+  document.addEventListener('visibilitychange',sync);
+  return sync;
+}
+
 // Hero excerpts use the same live components as the full-screen examples below.
 function heroApps(){
   const instrument=$('#instrument');
@@ -952,7 +1019,7 @@ selectAgent(0);
 
 // Measure only the stationary sections. A section rests at zero while it fills the screen.
 if(demo){
-  const sections=[$('header'),$('#widgets'),$('#how'),$('#library'),$('#install')];
+  const sections=[$('header'),$('#widgets'),$('#how'),$('#library'),$('#install'),$('#posters')];
   // Wheel deltas vary from a few pixels to several viewports. Keep inertial
   // events in the same gesture, including when a demo passes under the pointer.
   let lastWheel=0, lastStep=-Infinity, direction=0, travel=0, stepped=false;
