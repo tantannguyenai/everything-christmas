@@ -77,6 +77,8 @@ function printGlass(el,index){
   };
 }
 function sceneController(hero,layer){
+  const design=hero.dataset.design;
+  if(design)layer.classList.add('flying');
   const surfaces=[...layer.querySelectorAll('[data-print]')].map(printGlass);
   const stars=[...layer.querySelectorAll('i')];
   let visible=false,frame=0,last=0,seconds=0,amount=0;
@@ -90,9 +92,9 @@ function sceneController(hero,layer){
     frame=requestAnimationFrame(spin);
   }
   function sync(){
-    const run=visible&&!paused&&!reduced.matches&&!document.hidden&&amount>0;
+    const run=visible&&!paused&&!reduced.matches&&!document.hidden&&(!!design||amount>0);
     layer.classList.toggle('still',!run);
-    if(run&&!frame)frame=requestAnimationFrame(spin);
+    if(run&&surfaces.length&&!frame)frame=requestAnimationFrame(spin);
     if(!run){cancelAnimationFrame(frame);frame=last=0}
   }
   surfaces.forEach(draw=>draw(0));
@@ -105,6 +107,10 @@ function sceneController(hero,layer){
   return {sync,paint(value){
     amount=value/100;
     hero.style.setProperty('--icing',ramp(.06,.94)*100+'%');
+    if(hero.dataset.edition==='stripes'){
+      layer.style.setProperty('--flight',ramp(.55,.95));
+      layer.classList.toggle('flying',amount>.55);
+    }
     layer.style.setProperty('--hanging',ramp(.08,.48));
     layer.style.setProperty('--side',ramp(.51,.91));
     layer.style.setProperty('--near',ramp(.51,.87));
@@ -185,11 +191,56 @@ function drawPoster(edition,art,pendant){
 }
 
 
+// Three layers of snow, with the nearest trees at the edges of the page.
+function village(){
+  const firTree=(x,y,size,ink)=>at(
+    rect(-4,-35,8,36,'#48282a')+
+    times(3,j=>at(path('M0 -63Q-18 -21 -43 -4Q0 8 43 -4Q19 -19 0 -63',ink)+
+      path('M0 -63Q-10 -42 -23 -25L-8 -31L-1 -21L8 -30L22 -24Q8 -44 0 -63',milk),0,-10-j*29,1-j*.19)),x,y,size);
+  const cottage=(x,y,size,side,roof)=>at(
+    rect(4,-52,79,52,side)+rect(57,-91,11,38,roof)+rect(54,-94,17,7,milk,3)+
+    path('M-4 -50L23 -83H72L93 -50Z',roof)+path('M0 -50L23 -81L47 -50V0H0',side)+
+    line('M-5 -49L23 -83H72L94 -50M23 -82L48 -49',milk,7)+
+    rect(16,-34,15,35,roof,7)+dot(23,-54,5,'#ffdb68')+
+    times(2,j=>at(rect(0,0,12,19,'#ffda69',1)+line('M6 0V19M0 9H12',roof,1.5)+rect(-2,19,16,3,milk),46+j*19,-36)),x,y,size);
+  const blueFir='#0d7061',blackFir='#003630',twilight='#5ca89a';
+  const distant=path('M0 97Q150 78 412 149T1080 135Q1304 54 1440 110V260H0Z','#b6ddd5')+
+    times(39,j=>{
+      const x=j*38,y=143+40*Math.sin(Math.PI*x/1440);
+      return firTree(x,y,.23+(j*13%9)*.036,twilight);
+    });
+  return distant+path('M0 115Q230 91 430 155T830 178Q1160 125 1440 86V260H0Z',milk)+
+    firTree(38,164,1.3,blueFir)+cottage(120,148,.94,'#cf3725','#8e2036')+firTree(248,149,.64,blackFir)+
+    firTree(288,166,.4,blueFir)+cottage(330,166,.62,'#266868','#e34522')+firTree(399,176,.48,blackFir)+
+    firTree(1130,143,.48,blueFir)+cottage(1172,149,.72,'#f88b55','#b22329')+firTree(1291,138,.92,blackFir)+
+    cottage(1330,139,1.05,'#d43426','#8a2636')+
+    path('M0 150Q158 115 478 186T1040 172Q1310 117 1440 133V260H0Z','#c9e6e0')+
+    firTree(12,231,1.82,blackFir)+firTree(100,218,1.03,blueFir)+firTree(187,202,.58,blackFir)+
+    firTree(1212,201,.79,blackFir)+firTree(1350,222,1.35,blueFir)+firTree(1432,207,1.65,blackFir)+
+    path('M0 199C217 148 503 234 736 215S1081 111 1440 220V260H0Z',milk);
+}
+
+function drawHero(design,art){
+  if(design==='village'){
+    art('snow-hills',village(),1440,250).firstChild.setAttribute('preserveAspectRatio','none');
+    const stars=[[5,27,11],[16,16,6],[25,12,12],[48,28,9],[55,54,6],[4,62,7],[48,68,14],[36,78,5],
+      [90,29,13],[96,60,6],[53,9,6],[81,12,10],[9,75,14],[68,76,7]];
+    art('winter-sky',stars.map(([x,y,r],i)=>shine(x*14.4,y*9,r,i%3?milk:'#ffcd64')).join('')+
+      times(110,j=>dot((j*353)%1440,(j*j*59+j*7)%865,1+(j%4)*.4,'#ffffff70')),1440,900)
+      .firstChild.setAttribute('preserveAspectRatio','none');
+  }else{
+    art('paper-santa',O.santaWave(),200,150);
+    art('paper-deer',O.reindeerTeam(),200,150);
+  }
+}
+
 function decorateHero(){
   const hero=$('header');
   const query=new URLSearchParams(location.search);
+  const design=['village','paper'].includes(query.get('hero'))?query.get('hero'):null;
+  if(design)hero.dataset.design=design;
   const layout=query.get('layout')||(query.get('scene')==='rail'?'arch':'split');
-  hero.dataset.layout=['stack','split','arch'].includes(layout)?layout:'stack';
+  hero.dataset.layout=design||(['stack','split','arch'].includes(layout)?layout:'stack');
   const rail=hero.dataset.layout==='arch';
   hero.dataset.scene=rail?'rail':'baubles';
   const poster=hero.dataset.layout==='split';
@@ -210,14 +261,28 @@ function decorateHero(){
     block.className=name;
     block.innerHTML=svg(content,w,h);
     layer.append(block);
+    return block;
   }
   function pendant(x,y,r,body,i){
     const cord=line('M0 -4V'+(y-r*1.4),'#ffcf6d',1.6);
     return at(group(cord+at(body,0,y,r/50),'','class="garland-toy" style="--period:'+
       (3.2+Math.sqrt(y)*.15)+'s;--lag:-'+i*1.31+'s"'),x,0);
   }
-  if(edition){
-    drawPoster(edition,art,pendant);
+  if(edition||design){
+    // The hanging ornaments pass in front of the sleigh.
+    if(edition==='stripes'||design){
+      const trail=[[-5,157,9],[-28,174,6],[-47,164,11],[-69,188,5],[-85,181,8]]
+        .map(([x,y,r],i)=>at(O.anim(shine(0,0,r,i%2?red:'#ffb019'),'twinkle'),x,y)).join('');
+      const sky=art('paper-flight',trail+O.santaFlight(),400,200);
+      sky.querySelectorAll('.eco-runner').forEach((deer,i)=>{
+        deer.style.setProperty('--lag',-i*.24+'s');
+        deer.querySelectorAll('.eco-stride').forEach((leg,j)=>{
+          leg.style.setProperty('--stride',[18,-18,-16,16][j]+'deg');
+        });
+      });
+    }
+    if(design)drawHero(design,art);
+    else drawPoster(edition,art,pendant);
     return sceneController(hero,layer);
   }
   const snowflake=(x,y,r,c)=>at(O.spin(6,()=>line('M0 0V-24M-6 -19L0 -13L6 -19',c,2.6)),x,y,r/24);
@@ -328,15 +393,25 @@ function valley(){
   })+[[19,26,48,gold],[15,32,24,milk],[80,42,52,milk],[84,36,22,gold]].map(([x,y,w,c])=>
     '<i class="glint" style="left:'+x+'%;top:'+y+'%;width:'+w+'px">'+svg(shine(10,10,10,c),20,20)+'</i>').join('');
 }
-const scenery=demo?decorateHero():null;
+const params=new URLSearchParams(location.search);
+const world=demo && (params.get('hero')==='world' ||
+  !['hero','layout','scene','palette','bg'].some(key=>params.has(key)));
+const scenery=demo&&!world?decorateHero():null;
+let santa;
 if(demo){
   $('#how').after($('#library'));
   $('#live').append($('#instrument'));
   $('#levels').append($('#player'));
-  $('#try').remove();
+  const design=$('header').dataset.design;
+  if(design){
+    $('#try').href='#install';
+    $('#try').innerHTML='Get the skill <span>↓</span>';
+  }else $('#try').remove();
   const layout=$('header').dataset.layout;
   const title=$('.headline h1');
   $('.headline p').textContent={
+    village:'Turn a screenshot into a working Christmas app with one AI skill.',
+    paper:'Turn a screenshot into an interactive Christmas app.',
     stack:'An AI skill that turns screenshots into interactive Christmas designs.',
     split:'Give your AI agent a screenshot. Get a working Christmas version.',
     arch:'Add Christmas art and motion to your app with Claude or ChatGPT.'
@@ -366,9 +441,17 @@ if(demo){
   links.lastElementChild.before(browse);
   links.hidden=true;
   nav.append(toggle,links);
+  if(world){
+    $('header').classList.add('world');
+    title.textContent='Everything Christmas';
+    $('.mark').append(title);
+    $('#motion').before(links.lastElementChild.cloneNode(true));
+    $('.intro').remove();
+  }
   function menu(open){
     toggle.setAttribute('aria-expanded',String(open));
     links.hidden=!open;
+    if(open)toggle.focus({preventScroll:true});
   }
   toggle.onclick=()=>menu(links.hidden);
   document.addEventListener('click',e=>{if(!toggle.contains(e.target))menu(false)});
@@ -466,9 +549,9 @@ function loopLibrary(){
 
 const shelf=$('#shelf');
 const selection=demo
-  ?[['accordion'],['harp'],['trumpet'],['musicBox'],['jukebox'],
-    ['ladder'],['typewriter'],['phone'],['messages'],['cart']]
-  :[['hare',blue],['poinsettia',pink],['stag','#bacbff'],['gingerbread','#ffbad8'],['hound','#ffe460']];
+  ?[['santa'],['accordion'],['trumpet'],['reindeerTeam'],['jukebox'],
+    ['ladder'],['typewriter'],['chimney'],['phone'],['santaSack']]
+  :[['hare',blue],['santa',pink],['reindeerTeam','#bacbff'],['gingerbread','#ffbad8'],['hound','#ffe460']];
 if(demo){
   const heading=$('#library h2');
   heading.innerHTML='A beautiful library <br>of <em>illustrations</em>';
@@ -584,6 +667,7 @@ function setMotion(value){
   syncLibrary();
   syncPosters();
   scenery?.sync();
+  santa?.setPaused(paused);
   document.documentElement.classList.toggle('paused',paused);
   $('#motion').innerHTML=paused?playIcon:pauseIcon;
   $('#motion').setAttribute('aria-label',paused?'Resume motion':'Pause motion');
@@ -914,18 +998,17 @@ function heroApps(){
     schedule();
   },160);
 }
-if(demo){$('#levels').remove();heroApps();}
+if(demo){
+  $('#levels').remove();
+  if(world)santa=mountSantaWorld($('header'),paused);
+  else heroApps();
+}
 
-const apps=[
-  ['Wealthfront','Keep the age slider and net worth chart interactive.','Drag the age slider on the chart.'],
-  ['Headspace','Keep the meditation timer and duration options.','Change the meditation duration.'],
-  ['Todoist','Keep the task list and checkboxes working.','Check off a task.'],
-  ['Amazon','Keep the cart quantities editable.','Add the shirt to the cart.']
-];
-let current=0,reset,phoneLevel=2;
+const apps=['Wealthfront','Headspace','Todoist','Amazon'];
+let current=0,phoneLevel=0;
 function updatePhone(){
   frame.contentWindow?.postMessage({
-    type:'ec-excerpt',app:apps[current][0].toLowerCase(),level:phoneLevel
+    type:'ec-excerpt',app:apps[current].toLowerCase(),level:phoneLevel
   },location.protocol==='file:'?'*':location.origin);
 }
 if(demo){
@@ -937,19 +1020,16 @@ if(demo){
 }
 frame.src=frame.dataset.src+(demo?'&comparison':'');
 function describe(){
-  const [name,prompt,hint]=apps[current];
+  const name=apps[current];
   $('.picker strong').textContent=name;
   frame.title='Interactive '+name+' example';
-  $('#hint').textContent=hint;
-  $('#prompt span').textContent='Use Everything Christmas to recreate this '+name+' screenshot as a festive HTML preview. '+prompt;
-  $('#prompt b').textContent='Copy prompt';
 }
 describe();
 $('.picker').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
   current=(current+(i?1:-1)+apps.length)%apps.length;
   describe();
   if(demo){updatePhone();return}
-  const key=apps[current][0].toLowerCase();
+  const key=apps[current].toLowerCase();
   const menu=frame.contentDocument?.querySelector('select');
   if(menu){menu.value=key;menu.dispatchEvent(new Event('change'))}
   else frame.src='../examples/apps/index.html?app='+key+'&embed&animate';
@@ -958,46 +1038,18 @@ new ResizeObserver(([entry])=>{
   const {width,height}=entry.contentRect;
   frame.style.setProperty('--zoom',Math.min(width/440,height/(demo?890:996)));
 }).observe(frame.parentNode);
-$('#prompt').onclick=async()=>{
-  const content=$('#prompt span');
-  let copied=false;
-  try{await navigator.clipboard.writeText(content.textContent);copied=true}
-  catch{
-    const sel=window.getSelection();
-    sel.selectAllChildren(content);
-    copied=document.execCommand('copy');
-    if(copied)sel.removeAllRanges();
-  }
-  $('#prompt b').textContent=copied?'Copied':'Select and copy text';
-  clearTimeout(reset);
-  reset=setTimeout(()=>$('#prompt b').textContent='Copy prompt',1900);
-};
 const docs=['https://support.claude.com/en/articles/12512180-use-skills-in-claude','https://help.openai.com/en/articles/20001066-skills-in-chatgpt','https://developers.openai.com/codex/skills/'];
 const promptDialog=$('#agent-prompt'),promptText=promptDialog.querySelector('textarea');
-const copyButtons=[...document.querySelectorAll('.copy-skill')];
-const agentNames=['Claude','ChatGPT','Other agents'];
+const copySetup=$('#dialog-copy');
 let copiedTimer;
-function setupPrompt(i){
+function setupPrompt(){
   const archive=$('#install a[download]').href;
-  const destination=[
-    'Use a Claude artifact for the interactive HTML preview if available.',
-    'Return an interactive HTML preview in ChatGPT if available, plus a standalone HTML file.',
-    'Create a standalone HTML preview in the current project and tell me where to open it.'
-  ][i];
-  const source=/^https?:/.test(archive)?
-    'Fetch the skill ZIP from '+archive+' and extract it in a temporary workspace.':
-    'Look for everything-christmas.zip next to the site folder in this project and extract it in a temporary workspace.';
-  return [
-    'Use Everything Christmas to turn my screenshot into a working Christmas version. After setup, if I have not attached a screenshot or specified an interface, ask me for one.',
-    'Handle setup for me. If the skill is already available, use it. Otherwise, '+source+' Read everything-christmas/SKILL.md and its Optical guide. Use the bundled assets. If you can install a skill in this project, do so without replacing an existing installation. Otherwise use it for this task only.',
-    'Keep the layout, content and working controls. Show Original, Medium and Festive in one preview. Preserve state when switching. Use the original screen first, illustrate one control for Medium, then extend the Christmas palette, Allo type and animated illustrations across the screen for Festive. Make the artwork respond to the controls and respect reduced motion.',
-    'If the archive is inaccessible, tell me and build a standalone approximation with original vector artwork using these directions. Keep my screenshot and data private. Test the main interaction and tell me what you verified and whether the skill was installed.',
-    destination
-  ].join('\n\n');
+  const source=/^https?:/.test(archive)?archive:'everything-christmas.zip next to the site folder in this project';
+  return 'Install the Everything Christmas skill from '+source+'. Keep any existing installation. If you can’t install it, show me how.';
 }
 function resetCopy(){
   clearTimeout(copiedTimer);
-  copyButtons.forEach(button=>button.querySelector('span').textContent='Copy prompt');
+  copySetup.querySelector('span').textContent='Copy prompt';
 }
 function showPrompt(){
   if(!promptDialog.open)promptDialog.showModal();
@@ -1005,32 +1057,31 @@ function showPrompt(){
   promptText.select();
 }
 $('#see-prompt').onclick=showPrompt;
-for(const button of copyButtons)button.onclick=async()=>{
-  const text=promptText.value;
-  let success=false;
-  try{await navigator.clipboard.writeText(text);success=true}
+copySetup.onclick=async()=>{
+  try{await navigator.clipboard.writeText(promptText.value)}
   catch{
-    if(text!==promptText.value)return;
-    const wasOpen=promptDialog.open;
-    showPrompt();
-    try{success=document.execCommand('copy')}catch{}
-    if(success&&!wasOpen)promptDialog.close();
+    promptText.focus();
+    promptText.select();
+    let copied=false;
+    try{copied=document.execCommand('copy')}catch{}
+    if(!copied){
+      copySetup.querySelector('span').textContent='Select and copy';
+      return;
+    }
   }
-  if(text!==promptText.value)return;
   resetCopy();
-  button.querySelector('span').textContent=success?'Copied!':'Select and copy';
-  if(!success)$('#dialog-copy span').textContent='Select and copy';
+  copySetup.querySelector('span').textContent='Copied!';
   copiedTimer=setTimeout(resetCopy,2100);
 };
 function selectAgent(i){
   resetCopy();
-  promptText.value=setupPrompt(i);
-  $('#agent-title').textContent=i===2?'Agent prompt':agentNames[i]+' prompt';
+  $('#agent-title').textContent=i===2?'Agent setup':$('#agents').children[i].textContent+' setup';
   [...presents.children].forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
   [...$('.guide').children].forEach((p,j)=>p.hidden=j!==i);
   $('.help').href=docs[i];
   $('.help').textContent=['Claude','ChatGPT','Codex'][i]+' setup guide ↗';
 }
+promptText.value=setupPrompt();
 choices('#agents',selectAgent);
 selectAgent(0);
 

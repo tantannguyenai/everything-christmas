@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Optical illustrations</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=5d4b4efe6c">
 <style>
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:1600px;padding:0 clamp(14px,3.4vw,56px) 64px;background:#faf9f5;color:#19161a;font:550 16px/1.23 Allo,system-ui;letter-spacing:.012em}
@@ -39,12 +39,12 @@ body:has(dialog[open]){overflow:hidden}
 <header><h1>Illustrations <output aria-live="polite"></output></h1><input type="search" placeholder="Search by use or name" aria-label="Search illustrations"><select id="category" aria-label="Category"><option value="">All categories</option></select><select id="type" aria-label="Type"><option value="">All types</option><option value="Static">Decorative</option><option>Interactive</option></select></header>
 <main></main>
 <dialog><nav><h2></h2><button id="close" aria-label="Close">×</button></nav><figure></figure><code></code><p></p><footer><button class="action" id="replay" hidden>Play</button><button class="action" id="state">Change</button><button class="action" id="copy">Copy key</button><a class="action">Save SVG</a></footer></dialog>
-<script src="art.js"></script>
+<script src="art.js?v=a6ee657183"></script>
 <script src="library.js"></script>
 <script src="extra.js"></script>
-<script src="prints.js"></script>
-<script src="catalog.js"></script>
-<script src="performance.js"></script>
+<script src="prints.js?v=b531d9b87d"></script>
+<script src="catalog.js?v=f427e7c93a"></script>
+<script src="performance.js?v=f587777dbf"></script>
 <script>
 const O=ChristmasOptical,C=O.catalog,q=s=>document.querySelector(s),sheet=q('dialog'),search=q('input'),cat=q('#category'),type=q('#type');
 const paper=['#ffb4cf','#ffdd80','#a4eed2','#a4d7ff','#ffbba6','#cfc0ff'];
