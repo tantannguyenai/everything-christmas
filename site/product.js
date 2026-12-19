@@ -825,7 +825,7 @@ function posterGallery(){
     if(!entry.isIntersecting)return;
     loader.disconnect();
     const script=document.createElement('script');
-    script.src='poster-art.js';
+    script.src='poster-art.js?v=e986f0b346';
     script.onload=mount;
     script.onerror=()=>{wall.textContent='Posters could not load.'};
     document.head.append(script);
