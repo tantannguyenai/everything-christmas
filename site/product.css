@@ -950,6 +950,8 @@ html.paused #instrument::before{transition:none}
 }
 
 /* The prints meet edge to edge, with their own 2:3 proportions. */
+/* Direct links should skip the rows above the requested artwork. */
+:root:has(#posters :target){scroll-behavior:auto}
 #posters{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));

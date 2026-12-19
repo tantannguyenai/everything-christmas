@@ -797,13 +797,21 @@ function posterGallery(){
       }
       sync();
     });
-    // Offset each loop so the characters move independently across the wall.
-    [...wall.children].forEach((panel,i)=>{
-      const draw=ChristmasPosters.mount(panel);
+    const panels=[...wall.children];
+    async function prepare(panel){
+      const i=panels.indexOf(panel);
+      try{
+        await ChristmasPosters.load(panel.dataset.poster);
+      }catch{
+        panel.textContent='Retry';
+        panel.onclick=()=>{panel.textContent='';panel.onclick=null;prepare(panel)};
+        return;
+      }
+      const draw=ChristmasPosters.mount(panel,i);
       const render=t=>draw((t+i*.71)%6);
       drawings.set(panel,render);
       if(paused)draw(4.08);
-      else render(0);
+      else render(elapsed/1000);
       observer.observe(panel);
       panel.setAttribute('aria-haspopup','dialog');
       panel.onclick=()=>{
@@ -812,7 +820,16 @@ function posterGallery(){
         view.showModal();
         sync();
       };
-    });
+    }
+    // Fetch adjacent sets ahead of scrolling and animate only visible panels.
+    const nearby=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries){
+        if(!isIntersecting)continue;
+        nearby.unobserve(target);
+        prepare(target);
+      }
+    },{rootMargin:'850px 0px'});
+    panels.forEach(panel=>nearby.observe(panel));
     view.onclick=()=>view.close();
     view.onclose=()=>{
       selected.append(view.querySelector('svg'));
@@ -825,7 +842,7 @@ function posterGallery(){
     if(!entry.isIntersecting)return;
     loader.disconnect();
     const script=document.createElement('script');
-    script.src='poster-art.js?v=e986f0b346';
+    script.src='poster-art.js?v=257a710ca9';
     script.onload=mount;
     script.onerror=()=>{wall.textContent='Posters could not load.'};
     document.head.append(script);
